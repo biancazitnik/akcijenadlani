@@ -3,6 +3,7 @@ import { eur, formatDate, formatQty, displayName } from "@/lib/calc";
 import type { Offer } from "@/lib/queries";
 import { ProductImage } from "./ProductImage";
 import { AddToList } from "./AddToList";
+import { toListItem } from "@/lib/list";
 
 export function OwnLabel({ o, className = "" }: { o: { private_label?: boolean }; className?: string }) {
   return o.private_label ? <span className={`text-[11px] font-semibold border border-brand text-brand rounded px-1 w-max ${className}`}>lastna znamka</span> : null;
@@ -62,7 +63,7 @@ export function OfferCard({ o, lowest4w = false }: { o: Offer; lowest4w?: boolea
       <Conditions o={o} />
       {lowest4w && <span className="text-xs bg-brand text-white rounded px-1.5 w-max">najceneje v 4 tednih</span>}
       <div className="mt-auto pt-1"><SourceLink o={o} /></div>
-      <AddToList item={{ id: o.id, name: displayName(o.brand, o.name), retailer: o.retailer_name, price: o.promo_price, qty: formatQty(o.quantity, o.unit, o.pack_count), validTo: o.valid_to, image: o.image_path }} />
+      <AddToList item={toListItem(o)} />
     </article>
   );
 }

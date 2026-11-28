@@ -4,6 +4,8 @@ import type { CompareRow } from "@/lib/queries";
 import type { Retailer } from "@/lib/types";
 import { ProductImage } from "./ProductImage";
 import { EmptyState, OwnLabel } from "./OfferCard";
+import { AddToList } from "./AddToList";
+import { toListItem } from "@/lib/list";
 
 export function CompareTable({ rows, retailers }: { rows: CompareRow[]; retailers: Retailer[] }) {
   if (!rows.length) return <EmptyState text="Ni izdelkov, ki bi bili v akciji v vsaj dveh trgovinah." />;
@@ -34,7 +36,10 @@ export function CompareTable({ rows, retailers }: { rows: CompareRow[]; retailer
                 const best = o.id === row.best.id;
                 return (
                   <td key={r.slug} className="num">
-                    <Link href={`/letak/${o.flyer_id}/${o.page_no}?ponudba=${o.id}`} className={best ? "font-extrabold text-brand" : ""}>{eur(o.promo_price)}</Link>
+                    <span className="flex items-center gap-1.5">
+                      <Link href={`/letak/${o.flyer_id}/${o.page_no}?ponudba=${o.id}`} className={best ? "font-extrabold text-brand" : ""}>{eur(o.promo_price)}</Link>
+                      <AddToList item={toListItem(o)} compact />
+                    </span>
                     {best && <span className="block text-[11px] font-bold bg-accent text-white rounded px-1 w-max">najceneje</span>}
                     {row.match === "similar" && <span className="block text-xs text-muted max-w-[140px] whitespace-normal">{o.brand ?? o.name}</span>}
                     <OwnLabel o={o} className="block mt-0.5" />

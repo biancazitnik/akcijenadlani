@@ -6,6 +6,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { PriceChart } from "@/components/PriceChart";
 import { SourceLink, Validity, Conditions } from "@/components/OfferCard";
 import { AddToList } from "@/components/AddToList";
+import { toListItem } from "@/lib/list";
 export const dynamic = "force-dynamic";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -40,7 +41,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <div className="text-sm">{best.name}, {formatQty(best.quantity, best.unit, best.pack_count)} · {eur(best.promo_price)} · <Validity o={best} /></div>
             <Conditions o={best} />
             <div className="mt-1"><SourceLink o={best} /></div>
-            <AddToList item={{ id: best.id, name: best.name, retailer: best.retailer_name, price: best.promo_price, qty: formatQty(best.quantity, best.unit, best.pack_count), validTo: best.valid_to, image: best.image_path }} />
+            <AddToList item={toListItem(best)} />
           </div>
         </section>
       ) : <p className="card p-4 text-muted">Ta teden ni v akciji v nobeni trgovini.</p>}
@@ -73,6 +74,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   <div className="text-xs text-muted">{formatQty(o.quantity, o.unit, o.pack_count)} · <Validity o={o} /> · <SourceLink o={o} /></div>
                 </div>
                 <div className="text-right num"><div className="font-extrabold">{eur(o.promo_price)}</div>{o.calc.unitPrice != null && <div className="text-xs text-muted">{eur(o.calc.unitPrice)}/{o.calc.unitLabel}</div>}</div>
+                <AddToList item={toListItem(o)} compact />
               </div>
             ))}
           </div>
