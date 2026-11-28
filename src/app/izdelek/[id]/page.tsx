@@ -17,7 +17,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     .sort((a, b) => (a.calc.unitPrice ?? a.calc.effectivePrice) - (b.calc.unitPrice ?? b.calc.effectivePrice));
   const exact = current.filter((o) => o.product_id === product.id);
   const similar = current.filter((o) => o.product_id !== product.id);
-  const best = current[0];
+  const best = exact[0] ?? current[0];
   const unit = best?.calc.unitLabel ?? "kg";
   const weeks = weeklyMin(history.filter((o) => o.product_id === product.id));
   const last4 = history.filter((o) => o.product_id === product.id && o.valid_from && Date.now() - new Date(o.valid_from).getTime() < 28 * 864e5);
@@ -55,7 +55,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <h2 className="text-lg font-extrabold">Na kratko</h2>
           {min4 && <div><div className="text-muted">Najnižja cena v zadnjih 4 tednih</div><div className="font-bold num">{eur(min4.calc.unitPrice)}/{unit} · {min4.retailer_name}</div></div>}
           <div><div className="text-muted">Ta teden v akciji</div><div className="font-bold">{plural(new Set(exact.map((o) => o.retailer_name)).size, TRGOVIN)}</div></div>
-          {most && <div><div className="text-muted">Najpogosteje v akciji</div><div className="font-bold">{most[0]}, {most[1]} od {weeks.length} tednov</div></div>}
+          {most && <div><div className="text-muted">Najpogosteje v akciji</div><div className="font-bold">{most[0]}, {most[1]} od {weeks.length} {weeks.length === 1 ? "tedna" : "tednov"}</div></div>}
           {product.ean && <div><div className="text-muted">EAN</div><div className="num">{product.ean}</div></div>}
         </aside>
       </div>
