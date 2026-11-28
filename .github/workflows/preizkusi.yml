@@ -1,0 +1,52 @@
+name: Preizkusi
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  spletna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npm run build
+
+  delavec:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: akcije
+          POSTGRES_PASSWORD: akcije
+          POSTGRES_DB: akcije
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://akcije:akcije@localhost:5432/akcije
+      TEST_DATABASE: "1"
+      STORAGE_DIR: ${{ github.workspace }}/storage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run db:migrate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: worker/requirements.txt
+      - run: pip install -r worker/requirements.txt
+      - run: python -m pytest -q
+        working-directory: worker
