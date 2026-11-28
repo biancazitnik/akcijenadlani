@@ -1,0 +1,118 @@
+name: Zajem in objava
+
+# Vsako uro preveri, ali je kaj za narediti:
+#  - ob 6.00 po slovenskem času: dnevni zajem vseh letakov in objava strani,
+#  - sicer samo, če v administraciji čaka opravilo (ročni zajem, ponovna obdelava) ali je zahtevana objava.
+# Ko ni nič za narediti, se zagon konča v nekaj sekundah.
+# Javna stran se zgradi v mapo javno/ in objavi na Cloudflare Workers (enako kot studiobv).
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      naloga:
+        description: "daily = zajem vseh virov in objava, jobs = čakajoča opravila in objava, objava = samo objava strani, admin = ustvari ali posodobi račun za administracijo"
+        default: daily
+        type: choice
+        options: [daily, jobs, objava, admin]
+      email:
+        description: "Samo pri naloga=admin: e-naslov računa (geslo je v secretu ADMIN_PASSWORD)"
+        required: false
+      vloga:
+        description: "Samo pri naloga=admin"
+        default: admin
+        type: choice
+        options: [admin, editor]
+
+concurrency:
+  group: zajem
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  zajem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      HYPERDRIVE_DATABASE_URL: ${{ secrets.HYPERDRIVE_DATABASE_URL }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      STORAGE: db
+      PYTHONPATH: .
+    steps:
+      - name: Kaj je za narediti
+        id: k
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::Manjka secret DATABASE_URL (Supabase, Session pooler)"; exit 1; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            naloga="${{ inputs.naloga }}"
+          elif [ "$(TZ=Europe/Ljubljana date +%H)" = "06" ]; then
+            naloga=daily
+          else
+            stanje=$(psql "$DATABASE_URL" -Atc "select
+              exists(select 1 from jobs where status = 'pending'),
+              coalesce((select value::timestamptz from app_settings where key = 'publish_requested')
+                > coalesce((select value::timestamptz from app_settings where key = 'published_at'), '-infinity'), false)" 2>/dev/null || echo "f|f")
+            if [ "${stanje%%|*}" = "t" ]; then naloga=jobs
+            elif [ "${stanje##*|}" = "t" ]; then naloga=objava
+            else naloga=nic; fi
+          fi
+          echo "naloga=$naloga"
+          echo "naloga=$naloga" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.k.outputs.naloga != 'nic'
+      - uses: actions/setup-node@v4
+        if: steps.k.outputs.naloga != 'nic'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Baza (migracije)
+        if: steps.k.outputs.naloga != 'nic'
+        run: npm ci && npm run db:migrate
+
+      - name: Račun za administracijo
+        if: steps.k.outputs.naloga == 'admin'
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: node --experimental-strip-types scripts/create-admin.mjs "${{ inputs.email }}" "${{ inputs.vloga }}"
+
+      - uses: actions/setup-python@v5
+        if: steps.k.outputs.naloga != 'nic' && steps.k.outputs.naloga != 'admin'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: worker/requirements.txt
+      - name: Namestitev delavca
+        if: steps.k.outputs.naloga != 'nic' && steps.k.outputs.naloga != 'admin'
+        working-directory: worker
+        run: |
+          pip install -r requirements.txt
+          if [ "${{ steps.k.outputs.naloga }}" != "objava" ]; then
+            sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-slv
+            python -m playwright install --with-deps chromium
+          fi
+      - name: Zajem letakov
+        if: steps.k.outputs.naloga == 'daily' || steps.k.outputs.naloga == 'jobs'
+        working-directory: worker
+        run: python -m akcije ${{ steps.k.outputs.naloga }}
+
+      - name: Gradnja strani
+        id: g
+        if: steps.k.outputs.naloga != 'nic' && steps.k.outputs.naloga != 'admin'
+        run: |
+          echo "zacetek=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          npm run gradnja
+      - name: Objava na Cloudflare
+        if: steps.g.outcome == 'success'
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Manjka secret CLOUDFLARE_API_TOKEN"; exit 1; fi
+          node scripts/hyperdrive.mjs
+          npx wrangler deploy
+      - name: Zapiši čas objave
+        if: steps.g.outcome == 'success'
+        working-directory: worker
+        run: python -m akcije objavljeno --cas "${{ steps.g.outputs.zacetek }}"

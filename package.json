@@ -1,0 +1,23 @@
+{
+  "name": "akcije-na-dlani",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gradnja": "node scripts/gradnja.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test streznik/*.test.ts",
+    "db:migrate": "node scripts/migrate.mjs"
+  },
+  "dependencies": {
+    "postgres": "^3.4.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261031.1",
+    "@types/node": "^20",
+    "typescript": "^5",
+    "wrangler": "4.150.0"
+  }
+}

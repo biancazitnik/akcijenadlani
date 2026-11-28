@@ -1,0 +1,23 @@
+// Cloudflare Workers, enako kot studiobv: statična stran iz mape javno/ in majhen Worker samo za /api/*.
+// Mapo javno/ zgradi `npm run gradnja` (izvoz podatkov iz baze + datoteke iz splet/).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "akcije-na-dlani",
+  "main": "streznik/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "javno",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // id nastavi GitHub Actions (scripts/hyperdrive.mjs); localConnectionString je samo za `wrangler dev`
+      "id": "HYPERDRIVE_ID",
+      "localConnectionString": "postgres://akcije:akcije@localhost:5432/akcije"
+    }
+  ]
+}
