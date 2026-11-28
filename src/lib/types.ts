@@ -34,7 +34,7 @@ export interface OfferRow {
   flyer_title: string | null;
   flyer_url: string;
   page_no: number;
-  page_image: string;
+  page_image: string | null;
   group_id: number | null;
   ean: string | null;
   private_label: boolean;

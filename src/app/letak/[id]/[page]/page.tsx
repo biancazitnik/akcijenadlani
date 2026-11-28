@@ -18,13 +18,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <div className="wrap py-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div>
-        <div className="relative card overflow-hidden">
+        {!p.image_path ? (
+          <div className="card p-6 text-muted">Ta letak je potekel, zato njegove strani ne hranimo več. Ponudbe in povezava na izvirni letak trgovca ostanejo.</div>
+        ) : <div className="relative card overflow-hidden">
           <img src={fileUrl(p.image_path)!} alt={`${f.retailer_name}, ${f.title ?? "letak"}, stran ${p.page_no}`} className="w-full h-auto block" />
           {offers.filter((o) => o.bbox).map((o) => (
             <a key={o.id} href={`#o${o.id}`} title={o.name} className={`absolute border-2 rounded ${o.id === hl ? "border-accent bg-accent/10" : "border-transparent hover:border-brand"}`}
               style={{ left: `${o.bbox.x * 100}%`, top: `${o.bbox.y * 100}%`, width: `${o.bbox.w * 100}%`, height: `${o.bbox.h * 100}%` }} />
           ))}
-        </div>
+        </div>}
         <div className="flex justify-between mt-3">
           {p.page_no > 1 ? <Link className="btn btn-ghost" href={`/letak/${f.id}/${p.page_no - 1}`}>← Stran {p.page_no - 1}</Link> : <span />}
           {p.page_no < (f.page_count ?? 0) && <Link className="btn btn-ghost" href={`/letak/${f.id}/${p.page_no + 1}`}>Stran {p.page_no + 1} →</Link>}

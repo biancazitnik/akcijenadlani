@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="wrap grid gap-3 sm:grid-cols-[2fr_1fr]">
             <p>
               Neodvisen projekt, ni povezan s trgovci. Vse cene so prebrane iz digitalnih letakov trgovcev, pri vsaki ponudbi je
-              povezava na izvirno stran letaka. Cene prebere računalniški model in ponudbe pred objavo pregledamo, a napake so mogoče:
+              povezava na izvirno stran letaka. Cene se preberejo samodejno in negotove ponudbe pred objavo pregledamo, a napake so mogoče:
               pred nakupom preverite v letaku.
             </p>
             <nav className="flex flex-wrap gap-x-4 gap-y-1 sm:justify-end">

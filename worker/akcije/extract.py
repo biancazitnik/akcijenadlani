@@ -1,10 +1,12 @@
-"""Prepoznavanje izdelkov na strani letaka z multimodalnim modelom Claude. Vrne strukturiran JSON."""
+"""Prepoznavanje izdelkov na strani letaka. Vrne strukturiran JSON (oblika SCHEMA).
+
+Privzeto (EXTRACTOR=pravila) ponudbe preberejo pravila v rules.py iz besedila in položajev na strani, brez AI in brez
+plačljivih storitev. Za kasnejšo nadgradnjo je ohranjena možnost EXTRACTOR=claude (multimodalni model, zahteva ključ API).
+"""
 import base64
 import json
 
-import anthropic
-
-from . import config
+from . import config, rules
 
 CATEGORIES = ["meso", "ribe", "mleko", "sadje-zelenjava", "pekovski", "osnovna", "pijace", "zamrznjena", "kava-caj", "sladkarije", "veganski", "ostalo", "neprehrambeno"]
 
@@ -54,7 +56,14 @@ Pravila:
 - Če stran nima ponudb živil, vrni page_is_food_offers=false in prazen seznam."""
 
 
-def extract_page(jpg: bytes, ocr_text: str, retailer: str, valid: str) -> dict:
+def extract_page(jpg: bytes, ocr_text: str, retailer: str, valid: str, layout: dict | None = None, known_brands: list | None = None) -> dict:
+    if config.EXTRACTOR != "claude":
+        return rules.extract_page(layout, retailer, known_brands)
+    return _extract_claude(jpg, ocr_text, retailer, valid)
+
+
+def _extract_claude(jpg: bytes, ocr_text: str, retailer: str, valid: str) -> dict:
+    import anthropic  # samo, če je izbran EXTRACTOR=claude
     client = anthropic.Anthropic()
     content = [
         {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(jpg).decode()}},

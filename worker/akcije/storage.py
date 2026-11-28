@@ -33,3 +33,18 @@ def load(path: str) -> bytes:
         r.raise_for_status()
         return r.content
     return (config.STORAGE_DIR / path).read_bytes()
+
+
+def delete(paths: list[str]) -> None:
+    """Izbriše datoteke (za čiščenje starih letakov, da ostanemo v brezplačni kvoti shrambe)."""
+    paths = [p for p in paths if p]
+    if not paths:
+        return
+    if config.SUPABASE_URL and config.SUPABASE_SERVICE_ROLE_KEY:
+        for i in range(0, len(paths), 100):
+            requests.delete(f"{config.SUPABASE_URL}/storage/v1/object/{config.SUPABASE_BUCKET}",
+                            json={"prefixes": paths[i:i + 100]},
+                            headers={"authorization": f"Bearer {config.SUPABASE_SERVICE_ROLE_KEY}"}, timeout=120).raise_for_status()
+        return
+    for p in paths:
+        (config.STORAGE_DIR / p).unlink(missing_ok=True)

@@ -21,7 +21,7 @@ export default async function Page() {
         <div key={o.id} className="card p-4 grid gap-4 md:grid-cols-[220px_1fr]">
           <div className="flex flex-col gap-2">
             <div className="relative bg-mist rounded overflow-hidden">
-              <img src={fileUrl(o.page_image)!} alt="" className="w-full h-auto" />
+              {o.page_image ? <img src={fileUrl(o.page_image)!} alt="" className="w-full h-auto" /> : <p className="text-muted text-sm p-4">Slika strani ni več shranjena.</p>}
               {o.bbox && <div className="absolute border-2 border-accent" style={{ left: `${o.bbox.x * 100}%`, top: `${o.bbox.y * 100}%`, width: `${o.bbox.w * 100}%`, height: `${o.bbox.h * 100}%` }} />}
             </div>
             {o.image_path && <img src={fileUrl(o.image_path)!} alt="Izrez izdelka" className="w-24 h-24 object-contain bg-mist rounded" />}

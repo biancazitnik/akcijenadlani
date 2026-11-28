@@ -90,10 +90,10 @@ def ingest(conn, retailer: dict, src, c: FlyerCandidate, pdf_bytes: bytes | None
     base = f"{retailer['slug']}/{flyer}"
     if ext == "pdf":
         conn.execute("update flyers set original_path=%s where id=%s", (storage.save(f"{base}/original.pdf", original), flyer))
-    for i, (jpg, text, w, h) in enumerate(split, start=1):
+    for i, (jpg, text, w, h, layout) in enumerate(split, start=1):
         path = storage.save(f"{base}/stran-{i:03d}.jpg", jpg)
-        conn.execute("insert into flyer_pages (flyer_id, page_no, image_path, width, height, ocr_text, status) values (%s,%s,%s,%s,%s,%s,'ocr_done')",
-                     (flyer, i, path, w, h, text))
+        conn.execute("insert into flyer_pages (flyer_id, page_no, image_path, width, height, ocr_text, layout, status) values (%s,%s,%s,%s,%s,%s,%s,'ocr_done')",
+                     (flyer, i, path, w, h, text, J(layout)))
     conn.execute("update flyers set status='split' where id=%s", (flyer,))
     if prev:  # nova različica istega kataloga zamenja staro
         conn.execute("update flyers set status='archived' where id=%s", (prev["id"],))
@@ -112,7 +112,8 @@ def process_flyer(conn, flyer_id: int, only_page: int | None = None):
     for p in page_rows:
         try:
             jpg = storage.load(p["image_path"])
-            data = extract.extract_page(jpg, p["ocr_text"] or "", f["retailer_name"], valid)
+            data = extract.extract_page(jpg, p["ocr_text"] or "", f["retailer_name"], valid, layout=p.get("layout"),
+                                        known_brands=(f.get("retailer_settings") or {}).get("private_labels"))
             conn.execute("update flyer_pages set ai_raw=%s where id=%s", (J(data), p["id"]))
             if only_page:  # ponovna obdelava: zamenjamo še neobjavljene ponudbe te strani
                 conn.execute("delete from offers where page_id=%s and status in ('pending_review','approved')", (p["id"],))
@@ -217,3 +218,19 @@ def daily():
         run_jobs(conn, http)
         conn.execute("update flyers set status='archived' where valid_to < current_date - 60 and status='published'")
         conn.execute("delete from search_log where at < now() - interval '90 days'")
+        cleanup_storage(conn)
+
+
+def cleanup_storage(conn):
+    """Izbriše original in slike strani letakov, ki so potekli pred več kot KEEP_PAGES_DAYS dnevi."""
+    old = conn.execute("""select id, original_path from flyers where valid_to < current_date - %s::int
+                          and (original_path is not null or exists (select 1 from flyer_pages p where p.flyer_id = flyers.id and p.image_path is not null))""",
+                       (config.KEEP_PAGES_DAYS,)).fetchall()
+    for f in old:
+        paths = [f["original_path"]] + [r["image_path"] for r in conn.execute("select image_path from flyer_pages where flyer_id=%s", (f["id"],)).fetchall()]
+        try:
+            storage.delete(paths)
+            conn.execute("update flyer_pages set image_path=null where flyer_id=%s", (f["id"],))
+            conn.execute("update flyers set original_path=null where id=%s", (f["id"],))
+        except Exception as e:
+            log_error(conn, "shramba", f"letak {f['id']}", str(e), {})

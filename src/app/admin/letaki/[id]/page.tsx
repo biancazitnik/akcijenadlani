@@ -35,7 +35,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       </div>
       {page && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="card p-2"><img src={fileUrl(page.image_path)!} alt={`Stran ${page.page_no}`} className="w-full h-auto" /></div>
+          <div className="card p-2">{page.image_path ? <img src={fileUrl(page.image_path)!} alt={`Stran ${page.page_no}`} className="w-full h-auto" /> : <p className="text-muted text-sm p-4">Slika strani je bila po izteku letaka izbrisana.</p>}</div>
           <div className="flex flex-col gap-3">
             <div className="flex gap-2 flex-wrap items-center">
               <span className="text-sm">Status strani: <b>{page.status}</b></span>
@@ -54,7 +54,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               {offers.length === 0 && <p className="p-3 text-sm text-muted">Na tej strani ni prepoznanih izdelkov.</p>}
             </div>
             <details className="card p-3"><summary className="font-semibold cursor-pointer">Rezultat OCR</summary><pre className="text-xs whitespace-pre-wrap mt-2 max-h-80 overflow-auto">{page.ocr_text ?? "—"}</pre></details>
-            <details className="card p-3"><summary className="font-semibold cursor-pointer">Odgovor AI (JSON)</summary><pre className="text-xs whitespace-pre-wrap mt-2 max-h-80 overflow-auto">{page.ai_raw ? JSON.stringify(page.ai_raw, null, 2) : "—"}</pre></details>
+            <details className="card p-3"><summary className="font-semibold cursor-pointer">Prebrane ponudbe (JSON)</summary><pre className="text-xs whitespace-pre-wrap mt-2 max-h-80 overflow-auto">{page.ai_raw ? JSON.stringify(page.ai_raw, null, 2) : "—"}</pre></details>
           </div>
         </div>
       )}

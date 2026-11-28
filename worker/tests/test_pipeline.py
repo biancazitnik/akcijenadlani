@@ -32,7 +32,7 @@ def make_pdf(items):
 
 
 def fake_ai(items):
-    def _extract(jpg, ocr_text, retailer, valid):
+    def _extract(jpg, ocr_text, retailer, valid, **kw):
         out = []
         for i, (name, price, extra) in enumerate(items):
             x, y = (40 + (i % 2) * 270) / 595, (60 + (i // 2) * 250) / 842
@@ -85,3 +85,19 @@ def test_pipeline(monkeypatch):
         assert conn.execute("select count(*) as n from offers where image_path is not null").fetchone()["n"] > 0
         pl = conn.execute("select private_label from offers where name like 'Mleko 3,5%%' order by id desc limit 1").fetchone()
         assert pl["private_label"] is True  # Pilos je Lidlova lastna znamka (seznam v nastavitvah vira)
+
+
+def test_pipeline_rules_without_ai():
+    """Celoten potek s pravili (brez AI in brez nadomestkov): PDF z besedilno plastjo → objavljene ponudbe."""
+    from tests.test_rules import make_page
+    http = PoliteSession()
+    with connect() as conn:
+        r = conn.execute("select * from retailers where slug='lidl'").fetchone()
+        cand = FlyerCandidate(external_id=f"test-pravila-{TODAY}", title="Testni letak (pravila)", source_url=r["source_url"], format="pdf",
+                              valid_from=TODAY - timedelta(days=1), valid_to=TODAY + timedelta(days=5))
+        assert pipeline.ingest(conn, r, Source(http, {}, r["source_url"]), cand, pdf_bytes=make_page()) is True
+        rows = conn.execute("""select o.name, o.promo_price, o.status, o.private_label, o.image_path from offers o join flyers f on f.id=o.flyer_id
+                               where f.external_id=%s order by o.promo_price""", (cand.external_id,)).fetchall()
+        assert [float(x["promo_price"]) for x in rows] == [0.89, 1.99, 3.49, 4.99]
+        assert all(x["image_path"] for x in rows)
+        assert any(x["private_label"] for x in rows)  # Pilos
