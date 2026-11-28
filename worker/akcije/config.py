@@ -16,4 +16,4 @@ USER_AGENT = os.environ.get("CRAWLER_USER_AGENT", "AkcijeNaDlaniBot/1.0 (zajem j
 PAGE_DPI = int(os.environ.get("PAGE_DPI", "150"))
 # Po koliko dneh po izteku letaka izbrišemo original PDF in slike strani (izrezi izdelkov, podatki in povezava
 # na izvirni letak ostanejo). Tako ostanemo v brezplačni kvoti shrambe (Supabase Free: 1 GB).
-KEEP_PAGES_DAYS = int(os.environ.get("KEEP_PAGES_DAYS", "45"))
+KEEP_PAGES_DAYS = int(os.environ.get("KEEP_PAGES_DAYS", "14"))

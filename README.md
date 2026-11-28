@@ -39,7 +39,7 @@ Celotna rešitev deluje na brezplačnih paketih in odprtokodnih orodjih:
 |---|---|---|
 | Spletna stran | Vercel Hobby | samo za nekomercialno rabo; dovolj prometa za osebno ali manjšo javno stran |
 | Baza | Supabase Free (PostgreSQL) | 500 MB baze; projekt se zaustavi po 7 dneh brez dostopa (dnevni zajem ga ohranja aktivnega) |
-| Shramba letakov | Supabase Storage | 1 GB; zato se original PDF in slike strani 45 dni po izteku letaka izbrišejo (`KEEP_PAGES_DAYS`), izrezi izdelkov, cene in povezava na izvirni letak ostanejo |
+| Shramba letakov | Supabase Storage | 1 GB; zato se original PDF in slike strani 14 dni po izteku letaka izbrišejo (`KEEP_PAGES_DAYS`), izrezi izdelkov, cene in povezava na izvirni letak ostanejo |
 | Dnevni zajem | GitHub Actions | za javne repozitorije brez omejitve minut; zasebni repozitorij ima 2000 minut na mesec |
 | Branje letakov | PyMuPDF, Tesseract, pravila | brez stroškov; negotove ponudbe gredo v pregled v administraciji |
 
