@@ -17,3 +17,5 @@ PAGE_DPI = int(os.environ.get("PAGE_DPI", "150"))
 # Po koliko dneh po izteku letaka izbrišemo original PDF in slike strani (izrezi izdelkov, podatki in povezava
 # na izvirni letak ostanejo). Tako ostanemo v brezplačni kvoti shrambe (Supabase Free: 1 GB).
 KEEP_PAGES_DAYS = int(os.environ.get("KEEP_PAGES_DAYS", "14"))
+# Kje so slike: "local" (mapa STORAGE_DIR), "supabase" ali "db" (tabela files; za brezplačno postavitev na Cloudflare)
+STORAGE = os.environ.get("STORAGE", "supabase" if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY else "local")

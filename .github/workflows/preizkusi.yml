@@ -6,20 +6,7 @@ on:
     branches: [main]
 
 jobs:
-  spletna:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npx tsc --noEmit
-      - run: npm run build
-
-  delavec:
+  preizkusi:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -41,7 +28,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci && npm run db:migrate
+      - run: npm ci
+      - name: Strežnik (Worker)
+        run: |
+          npm test
+          npx tsc --noEmit
+      - run: npm run db:migrate
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -49,5 +41,12 @@ jobs:
           cache-dependency-path: worker/requirements.txt
       - run: sudo apt-get install -y -q fonts-dejavu-core
       - run: pip install -r worker/requirements.txt
-      - run: python -m pytest -q
+      - name: Delavec
         working-directory: worker
+        run: python -m pytest -q
+      - name: Gradnja strani in preizkus objave (brez pošiljanja)
+        run: |
+          npm run gradnja
+          npx wrangler deploy --dry-run --outdir dist
+        env:
+          PYTHONPATH: .

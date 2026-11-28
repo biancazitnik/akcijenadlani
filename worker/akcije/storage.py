@@ -1,4 +1,5 @@
-"""Shranjevanje originalov, strani in izrezov: lokalno ali v Supabase Storage."""
+"""Shranjevanje originalov, strani in izrezov: v bazi (tabela files), lokalno ali v Supabase Storage."""
+import io
 import mimetypes
 
 import requests
@@ -6,9 +7,35 @@ import requests
 from . import config
 
 
-def save(path: str, data: bytes) -> str:
+def _db():
+    from .db import connect
+    return connect()
+
+
+def _shrink(data: bytes, max_side: int = 1400, limit: int = 250_000) -> bytes:
+    """Slike strani v bazi hranimo manjše (okoli 200 kB), da ostanemo v brezplačni kvoti baze (500 MB)."""
+    if len(data) <= limit:
+        return data
+    from PIL import Image
+    img = Image.open(io.BytesIO(data)).convert("RGB")
+    img.thumbnail((max_side, max_side))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=75, optimize=True)
+    return buf.getvalue() if buf.tell() < len(data) else data
+
+
+def save(path: str, data: bytes) -> str | None:
     """Shrani datoteko pod relativno potjo in vrne to pot (shranjeno v bazi)."""
-    if config.SUPABASE_URL and config.SUPABASE_SERVICE_ROLE_KEY:
+    if config.STORAGE == "db":
+        if path.endswith(".pdf"):
+            return None  # izvirnikov v bazi ne hranimo
+        if path.endswith((".jpg", ".jpeg")):
+            data = _shrink(data)
+        with _db() as c:
+            c.execute("""insert into files (path, data, content_type) values (%s, %s, %s)
+                         on conflict (path) do update set data = excluded.data""", (path, data, mimetypes.guess_type(path)[0]))
+        return path
+    if config.STORAGE == "supabase":
         ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
         r = requests.post(
             f"{config.SUPABASE_URL}/storage/v1/object/{config.SUPABASE_BUCKET}/{path}",
@@ -25,7 +52,13 @@ def save(path: str, data: bytes) -> str:
 
 
 def load(path: str) -> bytes:
-    if config.SUPABASE_URL and config.SUPABASE_SERVICE_ROLE_KEY:
+    if config.STORAGE == "db":
+        with _db() as c:
+            row = c.execute("select data from files where path=%s", (path,)).fetchone()
+        if not row:
+            raise FileNotFoundError(path)
+        return bytes(row["data"])
+    if config.STORAGE == "supabase":
         r = requests.get(
             f"{config.SUPABASE_URL}/storage/v1/object/{config.SUPABASE_BUCKET}/{path}",
             headers={"authorization": f"Bearer {config.SUPABASE_SERVICE_ROLE_KEY}"}, timeout=120,
@@ -40,7 +73,11 @@ def delete(paths: list[str]) -> None:
     paths = [p for p in paths if p]
     if not paths:
         return
-    if config.SUPABASE_URL and config.SUPABASE_SERVICE_ROLE_KEY:
+    if config.STORAGE == "db":
+        with _db() as c:
+            c.execute("delete from files where path = any(%s)", (paths,))
+        return
+    if config.STORAGE == "supabase":
         for i in range(0, len(paths), 100):
             requests.delete(f"{config.SUPABASE_URL}/storage/v1/object/{config.SUPABASE_BUCKET}",
                             json={"prefixes": paths[i:i + 100]},

@@ -45,3 +45,8 @@ next-env.d.ts
 /storage/
 __pycache__/
 .venv/
+
+# zgrajena javna stran (GitHub Actions jo zgradi in objavi na Cloudflare)
+/javno/
+/.wrangler/
+/dist/

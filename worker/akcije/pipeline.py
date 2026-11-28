@@ -224,13 +224,16 @@ def daily():
 def cleanup_storage(conn):
     """Izbriše original in slike strani letakov, ki so potekli pred več kot KEEP_PAGES_DAYS dnevi."""
     old = conn.execute("""select id, original_path from flyers where valid_to < current_date - %s::int
-                          and (original_path is not null or exists (select 1 from flyer_pages p where p.flyer_id = flyers.id and p.image_path is not null))""",
+                          and (original_path is not null or exists (select 1 from flyer_pages p where p.flyer_id = flyers.id and p.image_path is not null)
+                               or exists (select 1 from offers o where o.flyer_id = flyers.id and o.image_path is not null))""",
                        (config.KEEP_PAGES_DAYS,)).fetchall()
     for f in old:
         paths = [f["original_path"]] + [r["image_path"] for r in conn.execute("select image_path from flyer_pages where flyer_id=%s", (f["id"],)).fetchall()]
+        paths += [r["image_path"] for r in conn.execute("select image_path from offers where flyer_id=%s and image_path is not null", (f["id"],)).fetchall()]
         try:
             storage.delete(paths)
             conn.execute("update flyer_pages set image_path=null where flyer_id=%s", (f["id"],))
+            conn.execute("update offers set image_path=null where flyer_id=%s", (f["id"],))
             conn.execute("update flyers set original_path=null where id=%s", (f["id"],))
         except Exception as e:
             log_error(conn, "shramba", f"letak {f['id']}", str(e), {})
