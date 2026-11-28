@@ -19,6 +19,5 @@
       "id": "HYPERDRIVE_ID",
       "localConnectionString": "postgres://akcije:akcije@localhost:5432/akcije"
     }
-  ],
-  "observability": { "enabled": true }
+  ]
 }
