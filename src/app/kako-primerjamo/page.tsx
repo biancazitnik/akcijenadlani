@@ -8,6 +8,7 @@ export default function Page() {
       <p><b>Popust.</b> Odstotek popusta izračunamo samo, kadar je v letaku navedena redna ali prejšnja cena. Če je v letaku naveden le odstotek, prikažemo navedenega. Pri akcijah 2 + 1 je popust razmerje med plačanimi in prejetimi kosi.</p>
       <p><b>Cena na kilogram ali liter</b> upošteva večkosovna pakiranja (npr. 4 × 150 g) in akcije tipa 2 + 1.</p>
       <p><b>Enaki in podobni izdelki.</b> Enak izdelek prepoznamo po kodi EAN ali po isti znamki, nazivu in količini. Izdelke različnih znamk prikažemo ločeno kot podobne in jih primerjamo samo po ceni na enoto.</p>
+      <p><b>Blagovne in lastne znamke.</b> Lastna blagovna znamka je znamka, ki jo trgovec prodaja samo pri sebi (npr. z imenom trgovca). Primerjamo obe: v primerjavi cen lahko izberete samo blagovne ali samo lastne znamke, posebna preglednica pa za vsak izdelek pokaže najcenejšo blagovno in najcenejšo lastno znamko ter razliko v ceni na enoto.</p>
     </div>
   );
 }

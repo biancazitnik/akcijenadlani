@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { compareRows, getOffers, getRetailers, lowestIn4Weeks, sortOffers, cheapestPerRetailer, type OfferFilter, type SortKey, type Validity } from "@/lib/queries";
+import { byBrand, compareRows, getOffers, getRetailers, lowestIn4Weeks, sortOffers, cheapestPerRetailer, type BrandKind, type OfferFilter, type SortKey, type Validity } from "@/lib/queries";
 import { eur } from "@/lib/calc";
 import { OfferGrid } from "./OfferCard";
 import { CompareTable } from "./CompareTable";
@@ -8,6 +8,7 @@ export type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export const SORTS: [SortKey, string][] = [["popust", "Najvišji popust"], ["prihranek", "Največji prihranek €"], ["cena-enota", "Najnižja cena/kg ali l"]];
+export const BRANDS: [BrandKind, string][] = [["vse", "Vse znamke"], ["znamke", "Blagovne znamke"], ["lastne", "Lastne blagovne znamke"]];
 const VALID: [Validity, string][] = [["zdaj", "Veljajo zdaj"], ["tudi-prihodnji", "Tudi prihodnji"], ["prihodnji", "Samo prihodnji"]];
 
 export function parseView(sp: SP) {
@@ -15,7 +16,8 @@ export function parseView(sp: SP) {
   const sortRaw = one(sp.razvrsti) as SortKey | undefined;
   const sort: SortKey = SORTS.some(([k]) => k === sortRaw) ? sortRaw! : "popust";
   const validity = (VALID.some(([k]) => k === one(sp.veljavnost)) ? one(sp.veljavnost) : "tudi-prihodnji") as Validity;
-  return { view, sort, validity, retailer: one(sp.trgovina), q: one(sp.q) };
+  const brand = (BRANDS.some(([k]) => k === one(sp.znamka)) ? one(sp.znamka) : "vse") as BrandKind;
+  return { view, sort, validity, brand, retailer: one(sp.trgovina), q: one(sp.q) };
 }
 
 function href(base: string, sp: SP, patch: Record<string, string | undefined>) {
@@ -41,7 +43,7 @@ export async function OfferBrowser({ base, sp, filter = {}, showRetailerFilter =
   const [all, retailers] = await Promise.all([getOffers({ ...filter, validity: p.validity, q: filter.q ?? p.q }), getRetailers()]);
   const counts = new Map<string, number>();
   for (const o of all) counts.set(o.retailer_slug, (counts.get(o.retailer_slug) ?? 0) + 1);
-  const offers = p.retailer && showRetailerFilter ? all.filter((o) => o.retailer_slug === p.retailer) : all;
+  const offers = byBrand(p.retailer && showRetailerFilter ? all.filter((o) => o.retailer_slug === p.retailer) : all, p.brand);
   const sorted = sortOffers(offers, p.sort);
   const lowest = await lowestIn4Weeks(sorted.slice(0, 200));
   const cheapest = showCheapest ? cheapestPerRetailer(all) : [];
@@ -73,6 +75,9 @@ export async function OfferBrowser({ base, sp, filter = {}, showRetailerFilter =
       <div className="flex gap-3 flex-wrap items-center justify-between">
         <div className="flex gap-2 flex-wrap">
           {SORTS.map(([k, label]) => <Link key={k} href={href(base, sp, { razvrsti: k })} className={`chip ${p.sort === k ? "on" : ""}`}>{label}</Link>)}
+        </div>
+        <div className="flex gap-1 text-sm" role="group" aria-label="Znamka">
+          {BRANDS.map(([k, label]) => <Link key={k} href={href(base, sp, { znamka: k === "vse" ? undefined : k })} className={`px-2 py-1 rounded ${p.brand === k ? "bg-mist font-semibold" : "text-muted"}`}>{label}</Link>)}
         </div>
         <div className="flex gap-2 flex-wrap items-center">
           <div className="flex gap-1 text-sm">

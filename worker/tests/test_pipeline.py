@@ -83,3 +83,5 @@ def test_pipeline(monkeypatch):
         jog = conn.execute("select status from offers where name='Jogurt navadni' order by id desc limit 1").fetchone()
         assert jog["status"] == "pending_review"  # nizko zaupanje → pregled
         assert conn.execute("select count(*) as n from offers where image_path is not null").fetchone()["n"] > 0
+        pl = conn.execute("select private_label from offers where name like 'Mleko 3,5%%' order by id desc limit 1").fetchone()
+        assert pl["private_label"] is True  # Pilos je Lidlova lastna znamka (seznam v nastavitvah vira)

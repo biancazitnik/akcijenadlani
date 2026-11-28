@@ -6,7 +6,7 @@ import anthropic
 
 from . import config
 
-CATEGORIES = ["meso", "mleko", "sadje-zelenjava", "pekovski", "osnovna", "pijace", "zamrznjena", "kava-caj", "sladkarije", "ostalo", "neprehrambeno"]
+CATEGORIES = ["meso", "ribe", "mleko", "sadje-zelenjava", "pekovski", "osnovna", "pijace", "zamrznjena", "kava-caj", "sladkarije", "veganski", "ostalo", "neprehrambeno"]
 
 N = lambda t: {"type": [t, "null"]}  # noqa: E731
 BOX = {"type": ["object", "null"], "properties": {k: {"type": "number"} for k in "xywh"}, "required": list("xywh"), "additionalProperties": False}
@@ -19,11 +19,11 @@ SCHEMA = {
         "page_is_food_offers": {"type": "boolean"},
         "products": {"type": "array", "items": {
             "type": "object", "additionalProperties": False,
-            "required": ["name", "brand", "generic_name", "category", "quantity", "unit", "pack_count", "promo_price", "regular_price",
+            "required": ["name", "brand", "private_label", "generic_name", "category", "quantity", "unit", "pack_count", "promo_price", "regular_price",
                          "regular_price_explicit", "published_discount_pct", "multi_buy_pay", "multi_buy_get", "loyalty_card", "weekend_only",
                          "limited_qty", "conditions_text", "valid_from", "valid_to", "ean", "offer_box", "image_box", "confidence", "notes"],
             "properties": {
-                "name": {"type": "string"}, "brand": N("string"), "generic_name": {"type": "string"},
+                "name": {"type": "string"}, "brand": N("string"), "private_label": {"type": "boolean"}, "generic_name": {"type": "string"},
                 "category": {"type": "string", "enum": CATEGORIES},
                 "quantity": N("number"), "unit": {"type": ["string", "null"], "enum": ["g", "kg", "ml", "l", "kos", None]},
                 "pack_count": {"type": "integer"}, "promo_price": {"type": "number"}, "regular_price": N("number"),
@@ -46,7 +46,8 @@ Pravila:
 - Akcija »2 + 1« pomeni multi_buy_pay=2, multi_buy_get=3; »3 za 2« pomeni pay=2, get=3.
 - quantity in unit sta količina enega pakiranja (npr. 4 × 150 g → quantity=150, unit=g, pack_count=4). »cena za kg« → quantity=1, unit=kg.
 - generic_name je kratek splošen opis brez znamke za primerjavo med trgovinami, npr. »mleko 3,5 % m.m.«, »piščančja bedra«, »mleta kava«.
-- category: meso, mleko (tudi jajca), sadje-zelenjava, pekovski, osnovna (moka, olje, testenine, riž, konzerve, začimbe), pijace, zamrznjena, kava-caj, sladkarije (tudi prigrizki), ostalo; neživila označi z neprehrambeno.
+- category: meso, ribe (sveže, zamrznjene in konzervirane ribe ter morski sadeži), mleko (tudi jajca), sadje-zelenjava, pekovski, osnovna (moka, olje, testenine, riž, konzerve, začimbe), pijace, zamrznjena, kava-caj, sladkarije (tudi prigrizki), veganski (izdelki, ki so na letaku izrecno označeni kot veganski ali rastlinski, in rastlinski nadomestki, npr. rastlinski napitki, tofu, rastlinski namazi in burgerji; navadno sadje in zelenjava ostaneta v sadje-zelenjava), ostalo; neživila označi z neprehrambeno.
+- brand je znamka, kot je natisnjena. private_label=true, če je to lastna blagovna znamka trgovca (znamka z imenom trgovca ali znamka, ki jo trgovec prodaja samo pri sebi); če ne veš, false.
 - valid_from/valid_to (YYYY-MM-DD) izpolni le, če ima ponudba na strani svoje obdobje (npr. vikend). weekend_only za vikend ponudbe.
 - offer_box je okvir celotne ponudbe, image_box okvir fotografije izdelka; oba v deležih širine/višine strani (0..1), x,y je zgornji levi kot.
 - confidence (0..1) je tvoja ocena, da so naziv, količina in cene prebrani pravilno. Pri slabo berljivem besedilu, prekrivanju ali dvomu jo znižaj in v notes napiši razlog.

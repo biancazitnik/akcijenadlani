@@ -4,6 +4,10 @@ import type { Offer } from "@/lib/queries";
 import { ProductImage } from "./ProductImage";
 import { AddToList } from "./AddToList";
 
+export function OwnLabel({ o, className = "" }: { o: { private_label?: boolean }; className?: string }) {
+  return o.private_label ? <span className={`text-[11px] font-semibold border border-brand text-brand rounded px-1 w-max ${className}`}>lastna znamka</span> : null;
+}
+
 export function Conditions({ o }: { o: Offer }) {
   const c: string[] = [];
   if (o.multi_buy_pay && o.multi_buy_get) c.push(`${o.multi_buy_pay} + ${o.multi_buy_get - o.multi_buy_pay}`);
@@ -49,6 +53,7 @@ export function OfferCard({ o, lowest4w = false }: { o: Offer; lowest4w?: boolea
         <div className="text-sm text-accent font-bold">prihranek {eur(calc.savings)} ob nakupu {o.multi_buy_get} kosov</div>
       ) : null}
       <h3 className="font-semibold leading-snug">{displayName(o.brand, o.name)}</h3>
+      <OwnLabel o={o} />
       <div className="text-sm text-muted">
         {formatQty(o.quantity, o.unit, o.pack_count)}
         {calc.unitPrice != null && <> · <span className="num">{eur(calc.unitPrice)}/{calc.unitLabel}</span></>}

@@ -21,7 +21,7 @@ export function OfferForm({ o, cats, next }: { o: Row; cats: { id: number; name:
       <F n="pack_count" l="Kosov v pakiranju" type="number" /><F n="multi_buy_pay" l="Akcija: plačaš" type="number" /><F n="multi_buy_get" l="Akcija: dobiš" type="number" />
       <F n="valid_from" l="Velja od" type="date" /><F n="valid_to" l="Velja do" type="date" /><F n="limited_qty" l="Omejena količina" /><F n="conditions_text" l="Drugi pogoji" />
       <div className="col-span-2 sm:col-span-4 flex flex-wrap gap-4">
-        <C n="regular_price_reliable" l="Redna cena je navedena v letaku" /><C n="loyalty_card" l="S kartico zvestobe" /><C n="weekend_only" l="Vikend akcija" />
+        <C n="regular_price_reliable" l="Redna cena je navedena v letaku" /><C n="loyalty_card" l="S kartico zvestobe" /><C n="weekend_only" l="Vikend akcija" /><C n="private_label" l="Lastna blagovna znamka trgovca" />
       </div>
       <div className="col-span-2 sm:col-span-4 flex flex-wrap gap-2">
         <button name="status" value="published" className="btn btn-brand">Potrdi in objavi</button>

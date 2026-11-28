@@ -5,9 +5,10 @@ Spletna aplikacija za pregled in primerjavo tedenskih akcij živil v Sloveniji. 
 ## Kako deluje
 
 1. **Delavec** (`worker/`, Python) vsak dan ob 6.00 po slovenskem času (GitHub Actions, `.github/workflows/zajem.yml`) za vsakega trgovca preveri uradno stran s katalogi, prenese nov ali spremenjen letak, shrani izvirnik, ga razreže na strani, izvede OCR in s Claudom prebere ponudbe v strukturiran JSON. Upošteva `robots.txt`, zamik med zahtevami in dovoljene ure obiska. Opis vsakega vira je v [docs/viri.md](docs/viri.md).
-2. Ponudbe z zaupanjem pod 0,85 gredo v **pregled** v administraciji, druge se objavijo. Izdelki se povezujejo po EAN, znamki, imenu in količini (enak izdelek) ter po podobnosti (podoben izdelek).
-3. **Spletna aplikacija** (Next.js) prikazuje akcije, TOP 20, primerjavo cen, kategorije, iskanje, nakupovalni seznam in gibanje cen. Vsaka ponudba ima povezavo na stran letaka, kjer je bila najdena.
-4. **Administracija** (`/admin`): viri, ročni zajem, stanje letakov, rezultati OCR in AI, urejanje in potrjevanje ponudb, ponovna obdelava strani, kategorije, zgodovina sprememb, napake in izvoz v Excel.
+2. Vsaka ponudba dobi kategorijo (12 kategorij, med njimi Ribe in morski izdelki ter Veganski izdelki) in oznako, ali gre za lastno blagovno znamko trgovca. Seznam znanih lastnih znamk posameznega trgovca se ureja v administraciji pod *Viri* (nastavitev `private_labels`); znamka z imenom trgovca se prepozna samodejno.
+3. Ponudbe z zaupanjem pod 0,85 gredo v **pregled** v administraciji, druge se objavijo. Izdelki se povezujejo po EAN, znamki, imenu in količini (enak izdelek) ter po podobnosti (podoben izdelek).
+4. **Spletna aplikacija** (Next.js) prikazuje akcije, TOP 20, primerjavo cen (tudi blagovnih in lastnih znamk), kategorije, iskanje, nakupovalni seznam in gibanje cen. Vsaka ponudba ima povezavo na stran letaka, kjer je bila najdena.
+5. **Administracija** (`/admin`): viri, ročni zajem, stanje letakov, rezultati OCR in AI, urejanje in potrjevanje ponudb, ponovna obdelava strani, kategorije, zgodovina sprememb, napake in izvoz v Excel.
 
 ## Lokalni zagon
 

@@ -37,6 +37,9 @@ export interface OfferRow {
   page_image: string;
   group_id: number | null;
   ean: string | null;
+  private_label: boolean;
+  group_name: string | null;
+  raw?: { generic_name?: string } | null;
 }
 export interface Retailer { id: number; slug: string; name: string; source_url: string; module: string; enabled: boolean; settings: Record<string, unknown>; brand_color: string | null }
 export interface Category { id: number; slug: string; name: string; sort: number }

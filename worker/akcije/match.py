@@ -31,12 +31,12 @@ def resolve_product(conn, p: dict, category_id: int | None) -> tuple[int, str]:
             return row["id"], "exact"
     key = norm_key(p.get("brand"), p["name"], p.get("quantity"), p.get("unit"))
     row = conn.execute(
-        """insert into products (ean, brand, name, norm_key, quantity, unit, category_id, group_id)
-           values (%s, %s, %s, %s, %s, %s, %s, %s)
+        """insert into products (ean, brand, name, norm_key, quantity, unit, category_id, group_id, private_label)
+           values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
            on conflict (norm_key) do update set ean = coalesce(products.ean, excluded.ean),
              group_id = coalesce(products.group_id, excluded.group_id)
            returning id""",
-        (p.get("ean"), p.get("brand"), p["name"], key, p.get("quantity"), p.get("unit"), category_id, group_id),
+        (p.get("ean"), p.get("brand"), p["name"], key, p.get("quantity"), p.get("unit"), category_id, group_id, bool(p.get("private_label"))),
     ).fetchone()
     # Brez znamke (sveže meso, sadje) je »enak izdelek« le, če se ujemata naziv in količina, kar norm_key zagotavlja.
     return row["id"], "exact"
@@ -57,3 +57,16 @@ def _group(conn, p: dict, category_id):
     if row:
         return row["id"]
     return conn.execute("insert into product_groups (name, category_id, unit) values (%s, %s, %s) returning id", (g, category_id, unit)).fetchone()["id"]
+
+
+def is_private_label(brand, retailer_name: str, known: list[str] | None, ai_flag: bool = False) -> bool:
+    """Lastna blagovna znamka: znamka z imenom trgovca, znamka s seznama trgovca ali oznaka modela."""
+    b = clean(brand)
+    if not b:
+        return bool(ai_flag)
+    r = clean(retailer_name)
+    if r and (b == r or b.startswith(r + " ")):
+        return True
+    if any(b == clean(k) or b.startswith(clean(k) + " ") for k in (known or [])):
+        return True
+    return bool(ai_flag)

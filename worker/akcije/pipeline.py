@@ -7,7 +7,7 @@ from datetime import date
 from . import config, extract, pages, storage
 from .db import J, connect, log_error
 from .http import NotAllowed, PoliteSession
-from .match import norm_key, resolve_product
+from .match import is_private_label, norm_key, resolve_product
 from .sources import MODULES
 from .sources.base import FlyerCandidate
 
@@ -102,7 +102,7 @@ def ingest(conn, retailer: dict, src, c: FlyerCandidate, pdf_bytes: bytes | None
 
 
 def process_flyer(conn, flyer_id: int, only_page: int | None = None):
-    f = conn.execute("select f.*, r.name as retailer_name, r.slug as retailer_slug from flyers f join retailers r on r.id=f.retailer_id where f.id=%s", (flyer_id,)).fetchone()
+    f = conn.execute("select f.*, r.name as retailer_name, r.slug as retailer_slug, r.settings as retailer_settings from flyers f join retailers r on r.id=f.retailer_id where f.id=%s", (flyer_id,)).fetchone()
     conn.execute("update flyers set status='processing', error=null where id=%s", (flyer_id,))
     q = "select * from flyer_pages where flyer_id=%s" + (" and id=%s" if only_page else "") + " order by page_no"
     page_rows = conn.execute(q, (flyer_id, only_page) if only_page else (flyer_id,)).fetchall()
@@ -152,6 +152,8 @@ def save_offer(conn, f: dict, p: dict, page_jpg: bytes, prod: dict, cats: dict):
     if issues:
         confidence = min(confidence, 0.6)
     cat_id = cats.get(prod["category"]) or cats.get("ostalo")
+    prod["private_label"] = is_private_label(prod.get("brand"), f["retailer_name"], (f.get("retailer_settings") or {}).get("private_labels"),
+                                             prod.get("private_label", False))
     product_id, match = resolve_product(conn, prod, cat_id)
     vf = prod.get("valid_from") or f["valid_from"]
     vt = prod.get("valid_to") or f["valid_to"]
@@ -168,15 +170,15 @@ def save_offer(conn, f: dict, p: dict, page_jpg: bytes, prod: dict, cats: dict):
     conn.execute(
         """insert into offers (flyer_id, page_id, retailer_id, product_id, match, name, brand, category_id, quantity, unit, pack_count,
              promo_price, regular_price, regular_price_reliable, published_discount_pct, multi_buy_pay, multi_buy_get, loyalty_card,
-             weekend_only, limited_qty, conditions_text, valid_from, valid_to, image_path, bbox, confidence, status, dedupe_key, raw)
-           values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+             weekend_only, limited_qty, conditions_text, valid_from, valid_to, image_path, bbox, confidence, status, dedupe_key, raw, private_label)
+           values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
            on conflict (dedupe_key) do nothing""",
         (f["id"], p["id"], f["retailer_id"], product_id, match, prod["name"], prod.get("brand"), cat_id, prod.get("quantity"), prod.get("unit"),
          max(1, prod.get("pack_count") or 1), prod["promo_price"], prod.get("regular_price"),
          bool(prod.get("regular_price_explicit") and prod.get("regular_price") and prod["regular_price"] > prod["promo_price"]),
          prod.get("published_discount_pct"), prod.get("multi_buy_pay"), prod.get("multi_buy_get"), prod.get("loyalty_card", False),
          prod.get("weekend_only", False), prod.get("limited_qty"), prod.get("conditions_text"), vf, vt, image_path,
-         J(prod["offer_box"]) if prod.get("offer_box") else None, confidence, status, key, J(raw)),
+         J(prod["offer_box"]) if prod.get("offer_box") else None, confidence, status, key, J(raw), prod["private_label"]),
     )
 
 

@@ -4,6 +4,7 @@ import type { Category, OfferRow, Retailer } from "./types";
 
 export type Offer = OfferRow & { calc: OfferCalc };
 export type Validity = "zdaj" | "tudi-prihodnji" | "prihodnji";
+export type BrandKind = "vse" | "znamke" | "lastne";
 export type SortKey = "popust" | "prihranek" | "cena-enota";
 
 const withCalc = (rows: OfferRow[]): Offer[] => rows.map((r) => ({ ...r, calc: calcOffer(r) }));
@@ -41,6 +42,32 @@ export async function getOffers(f: OfferFilter = {}): Promise<Offer[]> {
     order by promo_price
     limit 2000`;
   return withCalc(rows);
+}
+
+/** Splošen naziv skupine primerljivih izdelkov, kot ga je zapisal model (npr. »mleko 3,5 %«), z veliko začetnico. */
+export const groupTitle = (o: Offer) => {
+  const t = o.raw?.generic_name ?? o.group_name ?? o.name;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+export const byBrand = (offers: Offer[], kind: BrandKind) =>
+  kind === "vse" ? offers : offers.filter((o) => (kind === "lastne") === !!o.private_label);
+
+export interface BrandVsPrivate { key: string; title: string; unitLabel: string; brand: Offer; own: Offer; diffPct: number }
+/** Skupine primerljivih izdelkov, kjer sta v akciji vsaj ena blagovna in vsaj ena lastna znamka: najcenejša vsake po ceni na enoto. */
+export function brandVsPrivate(offers: Offer[]): BrandVsPrivate[] {
+  const groups = new Map<number, Offer[]>();
+  for (const o of offers) if (o.group_id && o.calc.unitPrice != null) groups.set(o.group_id, [...(groups.get(o.group_id) ?? []), o]);
+  const min = (l: Offer[]) => l.reduce((m, o) => (o.calc.unitPrice! < m.calc.unitPrice! ? o : m));
+  const rows: BrandVsPrivate[] = [];
+  for (const [g, list] of groups) {
+    const own = list.filter((o) => o.private_label), brand = list.filter((o) => !o.private_label && o.brand);
+    if (!own.length || !brand.length) continue;
+    const b = min(brand), p = min(own);
+    rows.push({ key: `g${g}`, title: groupTitle(p), unitLabel: p.calc.unitLabel ?? "", brand: b, own: p,
+      diffPct: Math.round((1 - p.calc.unitPrice! / b.calc.unitPrice!) * 100) });
+  }
+  return rows.sort((a, b) => b.diffPct - a.diffPct);
 }
 
 export function sortOffers(offers: Offer[], sort: SortKey): Offer[] {
@@ -94,7 +121,7 @@ export function compareRows(offers: Offer[], minRetailers = 2): CompareRow[] {
     const byRetailer: Record<string, Offer> = {};
     for (const o of list) { const cur = byRetailer[o.retailer_slug]; if (!cur || unitVal(o) < unitVal(cur)) byRetailer[o.retailer_slug] = o; }
     const best = Object.values(byRetailer).sort((a, b) => unitVal(a) - unitVal(b))[0];
-    rows.push({ key, match, title: match === "exact" ? displayName(best.brand, best.name) : best.name, image: best.image_path,
+    rows.push({ key, match, title: match === "exact" ? displayName(best.brand, best.name) : groupTitle(best), image: best.image_path,
       productId: best.product_id, unitLabel: best.calc.unitLabel, byRetailer, best });
     list.forEach((o) => used.add(o.id));
   };

@@ -80,7 +80,7 @@ export async function saveOffer(fd: FormData) {
     promo_price: num(fd.get("promo_price")), regular_price: num(fd.get("regular_price")),
     regular_price_reliable: fd.get("regular_price_reliable") === "on", published_discount_pct: num(fd.get("published_discount_pct")),
     multi_buy_pay: num(fd.get("multi_buy_pay")), multi_buy_get: num(fd.get("multi_buy_get")),
-    loyalty_card: fd.get("loyalty_card") === "on", weekend_only: fd.get("weekend_only") === "on",
+    loyalty_card: fd.get("loyalty_card") === "on", weekend_only: fd.get("weekend_only") === "on", private_label: fd.get("private_label") === "on",
     limited_qty: (fd.get("limited_qty") as string) || null, conditions_text: (fd.get("conditions_text") as string) || null,
     valid_from: (fd.get("valid_from") as string) || null, valid_to: (fd.get("valid_to") as string) || null, status,
   };
