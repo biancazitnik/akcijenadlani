@@ -23,7 +23,7 @@ def split_pdf(pdf: bytes) -> list[tuple[bytes, str, int, int, dict]]:
             layout = pdf_layout(page)
             text = "\n".join(l["t"] for l in layout["lines"])
             if len(text.strip()) < 20:  # skeniran letak brez besedilne plasti: OCR na sliki večje ločljivosti brez izgub
-                hi = page.get_pixmap(dpi=int(min(config.OCR_DPI, 3300 * 72 / page.rect.height)))  # največ ~3300 px po višini
+                hi = page.get_pixmap(dpi=int(max(config.PAGE_DPI, min(config.OCR_DPI, 3300 * 72 / page.rect.height))))  # do ~3300 px po višini
                 ocr_layout = ocr_lines(hi.tobytes("png"))
                 if ocr_layout["lines"]:
                     layout = {"lines": ocr_layout["lines"], "images": layout["images"], "source": "ocr"}
