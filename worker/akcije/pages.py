@@ -22,8 +22,9 @@ def split_pdf(pdf: bytes) -> list[tuple[bytes, str, int, int, dict]]:
             jpg = _jpeg(img)
             layout = pdf_layout(page)
             text = "\n".join(l["t"] for l in layout["lines"])
-            if len(text.strip()) < 20:  # skeniran letak brez besedilne plasti
-                ocr_layout = ocr_lines(jpg)
+            if len(text.strip()) < 20:  # skeniran letak brez besedilne plasti: OCR na sliki večje ločljivosti brez izgub
+                hi = page.get_pixmap(dpi=int(min(config.OCR_DPI, 3300 * 72 / page.rect.height)))  # največ ~3300 px po višini
+                ocr_layout = ocr_lines(hi.tobytes("png"))
                 if ocr_layout["lines"]:
                     layout = {"lines": ocr_layout["lines"], "images": layout["images"], "source": "ocr"}
                     text = "\n".join(l["t"] for l in layout["lines"])
@@ -71,16 +72,26 @@ def from_images(images: list[bytes]) -> list[tuple[bytes, str, int, int, dict]]:
     for raw in images:
         img = Image.open(io.BytesIO(raw)).convert("RGB")
         jpg = _jpeg(img)
-        layout = ocr_lines(jpg)
+        layout = ocr_lines(_for_ocr(img))
         out.append((jpg, "\n".join(l["t"] for l in layout["lines"]), img.width, img.height, layout))
     return out
+
+
+def _for_ocr(img: Image.Image) -> bytes:
+    """Majhne slike strani (npr. iz pregledovalnika) povečamo, da je drobno besedilo za Tesseract dovolj veliko."""
+    if img.height < 2800:
+        f = 2800 / img.height
+        img = img.resize((round(img.width * f), 2800), Image.LANCZOS)
+    b = io.BytesIO()
+    img.save(b, "PNG")
+    return b.getvalue()
 
 
 def ocr(jpg: bytes) -> str:
     return "\n".join(l["t"] for l in ocr_lines(jpg)["lines"])
 
 
-def ocr_lines(jpg: bytes) -> dict:
+def ocr_lines(jpg: bytes) -> dict:  # sprejme JPEG ali PNG
     """OCR s Tesseractom (slovenščina): vrstice z okvirji. Brez Tesseracta vrne prazno postavitev."""
     empty = {"lines": [], "images": [], "source": "ocr"}
     if not shutil.which("tesseract"):
