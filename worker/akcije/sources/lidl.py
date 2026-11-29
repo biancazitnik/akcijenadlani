@@ -25,11 +25,12 @@ class Lidl(Source):
         out = []
         for fid in ids:
             meta = self.http.s.get(API.format(id=fid), timeout=30).json().get("flyer", {})
-            if not meta.get("enableDownload") or not meta.get("pdfUrl"):
+            pdf = meta.get("hiResPdfUrl") or meta.get("pdfUrl")  # Lidlov PDF nima besedilne plasti, zato je za OCR boljša večja ločljivost
+            if not meta.get("enableDownload") or not pdf:
                 continue
             out.append(FlyerCandidate(
                 external_id=meta.get("id", fid), title=f"{meta.get('name', 'Lidlov katalog')} {meta.get('title', '')}".strip(),
-                source_url=urljoin(self.source_url, f"/l/sl/katalog/{fid}/ar/0"), format="viewer", pdf_url=meta["pdfUrl"],
+                source_url=urljoin(self.source_url, f"/l/sl/katalog/{fid}/ar/0"), format="viewer", pdf_url=pdf,
                 valid_from=_d(meta.get("offerStartDate") or meta.get("startDate")), valid_to=_d(meta.get("offerEndDate") or meta.get("endDate")),
             ))
         return out

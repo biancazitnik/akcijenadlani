@@ -1,4 +1,6 @@
 """Jager: seznam na trgovinejager.com/katalogi, »Katalog živila« z lastnim pregledovalnikom in povezavo ?download (PDF)."""
+from urllib.parse import urljoin
+
 from bs4 import BeautifulSoup
 
 from ..dates import parse_range
@@ -17,7 +19,6 @@ class Jager(Source):
         dl = next((a["href"] for a in vs.select("a[href*='?download']")), None)
         if not dl:
             return []
-        if dl.startswith("/"):
-            dl = "https://www.trgovinejager.com" + dl
+        dl = urljoin(viewer.url, dl)  # povezava je relativna (npr. »?download«), pregledovalnik pa preusmeri na /1-xxxx/
         vf, vt = parse_range(title)
         return [FlyerCandidate(external_id=f"{slug}-{vf}", title=title, source_url=viewer.url, format="viewer", pdf_url=dl, valid_from=vf, valid_to=vt)]

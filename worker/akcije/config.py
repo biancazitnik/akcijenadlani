@@ -14,6 +14,7 @@ AI_EFFORT = os.environ.get("AI_EFFORT", "medium")
 CONFIDENCE_THRESHOLD = float(os.environ.get("CONFIDENCE_THRESHOLD", "0.85"))
 USER_AGENT = os.environ.get("CRAWLER_USER_AGENT", "AkcijeNaDlaniBot/1.0 (zajem javnih letakov; enkrat dnevno)")
 PAGE_DPI = int(os.environ.get("PAGE_DPI", "150"))
+OCR_DPI = int(os.environ.get("OCR_DPI", "300"))  # ločljivost za OCR strani brez besedilne plasti
 # Po koliko dneh po izteku letaka izbrišemo original PDF in slike strani (izrezi izdelkov, podatki in povezava
 # na izvirni letak ostanejo). Tako ostanemo v brezplačni kvoti shrambe (Supabase Free: 1 GB).
 KEEP_PAGES_DAYS = int(os.environ.get("KEEP_PAGES_DAYS", "14"))
